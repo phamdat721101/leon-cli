@@ -19,14 +19,14 @@ The script checks for Python 3.11+, installs via `pipx` if available, and falls 
 **pipx**
 
 ```bash
-pipx install leo-cli
+pipx install git+https://github.com/phamdat721101/leon-cli.git
 ```
 
 **pip + venv**
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
-pip install leo-cli
+pip install git+https://github.com/phamdat721101/leon-cli.git
 ```
 
 Verify:

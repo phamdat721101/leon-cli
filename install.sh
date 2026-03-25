@@ -4,7 +4,8 @@ set -euo pipefail
 # install.sh — Install leon (leo-cli)
 # Usage: curl -fsSL https://raw.githubusercontent.com/phamdat721101/leon-cli/main/install.sh | bash
 
-PACKAGE="leo-cli"
+REPO_GIT="git+https://github.com/phamdat721101/leon-cli.git"
+REPO_HTTPS="https://github.com/phamdat721101/leon-cli.git"
 VENV_DIR="$HOME/.leo-cli"
 BIN_DIR="$HOME/.local/bin"
 
@@ -25,7 +26,7 @@ info "Python $PY_VER OK."
 # --- pipx (preferred) ---
 if command -v pipx &>/dev/null; then
     info "Installing via pipx..."
-    pipx install "$PACKAGE" || pipx upgrade "$PACKAGE"
+    pipx install "$REPO_GIT" --force
     info "Installed. Run: leon --help"
     exit 0
 fi
@@ -34,7 +35,7 @@ fi
 info "pipx not found. Installing into $VENV_DIR..."
 "$PYTHON" -m venv "$VENV_DIR"
 "$VENV_DIR/bin/pip" install -q --upgrade pip
-"$VENV_DIR/bin/pip" install -q "$PACKAGE"
+"$VENV_DIR/bin/pip" install -q "$REPO_GIT"
 
 mkdir -p "$BIN_DIR"
 cat > "$BIN_DIR/leon" <<'EOF'
