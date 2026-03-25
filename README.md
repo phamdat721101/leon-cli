@@ -1,111 +1,123 @@
-# Leo-CLI (`leon`)
+# leo-cli
 
-**LEON** is the local CLI companion for the **Leo-Book (nim-blog)** platform. It serves as an autonomous workspace companion tailored for Web3 builders and DevRel engineers. 
+`leon` is a terminal companion for the [Leo-Book (nim-blog)](https://github.com/phamdat721101/leon-cli) platform. It connects your local project to Leo-Book's protocol data, LLM providers, and publishing pipeline.
 
-With `leon`, you can:
-- **Chat** with multiple LLMs (Gemini, Claude, OpenAI, Ollama) directly from your terminal, injected automatically with your local project context.
-- **Scaffold** protocol integrations fetched straight from the Leo-Book DaaS.
-- **Manage** local context by parsing manifest files.
-- **Publish** and **Pipeline** signals and updates instantly to your audience.
+Requires Python 3.11+.
 
 ---
 
-## 🚀 Installation
+## Install
 
-1. **Prerequisites**: Python >= 3.11
-2. **Setup virtual environment**:
-   ```bash
-   python3 -m venv .venv
-   source .venv/bin/activate
-   ```
-3. **Install the CLI**:
-   ```bash
-   pip install -e .
-   ```
+**curl (recommended)**
 
-Verify installation:
+```bash
+curl -fsSL https://raw.githubusercontent.com/phamdat721101/leon-cli/main/install.sh | bash
+```
+
+The script checks for Python 3.11+, installs via `pipx` if available, and falls back to an isolated venv at `~/.leo-cli/`.
+
+**pipx**
+
+```bash
+pipx install leo-cli
+```
+
+**pip + venv**
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install leo-cli
+```
+
+Verify:
+
 ```bash
 leon --help
 ```
 
 ---
 
-## ⚙️ Configuration
+## Configure
 
-Copy the example environment variables and configure your `.env` file:
 ```bash
 cp .env.example .env
+# fill in your API keys
 ```
 
-| Environment Variable | Description | Default | Required? |
-|----------------------|-------------|---------|-----------|
-| `LEON_API_URL` | Fast API backend URL for Leo-Book | `http://localhost:8000` | No |
-| `LEON_LLM_PROVIDER` | Default LLM to use (`gemini`, `anthropic`, `openai`, `ollama`) | `gemini` | No |
-| `GEMINI_API_KEY` | Your Google Gemini API Key | — | If using Gemini |
-| `ANTHROPIC_API_KEY` | Your Anthropic Claude API Key | — | If using Anthropic |
-| `OPENAI_API_KEY` | Your OpenAI API Key | — | If using OpenAI |
-| `ADMIN_API_KEY` | Key for triggering pipelines or publishing content | — | For `pipeline`/`publish` |
+| Variable | Default | Required |
+|---|---|---|
+| `LEON_API_URL` | `http://localhost:8000` | No |
+| `LEON_LLM_PROVIDER` | `gemini` | No |
+| `GEMINI_API_KEY` | — | If provider=gemini |
+| `ANTHROPIC_API_KEY` | — | If provider=anthropic |
+| `OPENAI_API_KEY` | — | If provider=openai |
+| `ADMIN_API_KEY` | — | For `pipeline` and `publish` |
 
 ---
 
-## 📖 Usage
+## Commands
 
-### ✨ Interactive Chat
-Engage in an interactive terminal chat with your chosen LLM. It automatically loads `.leon-context.md` from your directory to ground the LLM in your project.
+### chat
 
 ```bash
 leon chat
-# Or focus on a specific protocol and change the provider:
 leon chat --provider anthropic --protocol Ripple
 ```
 
-**In-Chat Slash Commands:**
-- `/context` — Show the currently loaded local project context.
-- `/search [query]` — Query the Leo-Book Data-as-a-Service (DaaS) infrastructure for protocol info and inject it into the conversation history.
-- `/memory save` — Summarize the current conversation's decisions/findings and save them back to `.leon-context.md`.
-- `/quit` — Exit chat.
+Starts an interactive terminal chat. Loads `.leon-context.md` as project context. Use `--provider` to select the LLM (gemini, anthropic, openai, ollama) and `--protocol` to focus on a specific protocol.
 
-### 🧠 Context Generation
-Auto-generate a memory context file (`.leon-context.md`) for your current project. It scans packages (`package.json`, `go.mod`, `pyproject.toml`, `Cargo.toml`), parses git information, and catalogs your directory tree.
+In-chat commands:
+
+| Command | Effect |
+|---|---|
+| `/context` | Print the loaded project context |
+| `/search Q` | Query Leo-Book DaaS for Q; inject result into chat |
+| `/memory save` | Summarize conversation and save to `.leon-context.md` |
+| `/quit` | Exit |
+
+### context
+
 ```bash
-leon context init
-# To view the current context:
-leon context show
+leon context init   # generate .leon-context.md from the current directory
+leon context show   # print the context file
 ```
 
-### 🏗️ Integration Scaffolding
-Instantly generate integration boilerplates into your local project workspace by querying the Leo-Book DaaS.
+Scans manifest files (`package.json`, `go.mod`, `pyproject.toml`, `Cargo.toml`), git remote, and the directory tree to build a project context file.
+
+### scaffold
+
 ```bash
-# Scaffold Ripple integration into the ./src directory
 leon scaffold @Ripple --out ./src
 ```
-`leon` will automatically detect your project framework (React, Next.js, Vue, Python, Go, Rust) and format the file with the appropriate extension.
 
-### 🔄 Admin Pipelines
-Trigger the full "scrape → triage → generate" cycle straight from the terminal. Admin token (`ADMIN_API_KEY`) is required.
+Queries Leo-Book DaaS for protocol integration boilerplate. Detects your framework from manifest files and writes a typed output file to the specified directory.
+
+### pipeline
+
 ```bash
 leon pipeline run
-# Or poll and watch for incoming signals every 10 seconds:
 leon pipeline run --watch
 ```
 
-### 📢 Content Publishing
-Review unpublished draft content and launch it straight to Leo-Book subscribers.
-```bash
-# Publish updates interactively
-leon publish updates
+Triggers the scrape → triage → generate pipeline. Requires `ADMIN_API_KEY`. `--watch` polls for new events every 10 seconds.
 
-# Publish specific records directly by ID
-leon publish docs --id 1234
+### publish
+
+```bash
+leon publish updates
+leon publish docs --id <record-id>
 ```
-Supported content types: `updates`, `docs`, `devhang`.
+
+Lists unpublished drafts and publishes selected records to Leo-Book subscribers. Requires `ADMIN_API_KEY`. Content types: `updates`, `docs`, `devhang`.
 
 ---
 
-## 🏗️ Architecture
+## Architecture
 
-- **`main.py`**: Entrypoint for all Typer commands (`chat`, `context`, `scaffold`, `pipeline`, `publish`).
-- **`api.py`**: `httpx` logic wrapping the `nim-blog` API endpoints.
-- **`llm.py`**: A unified interface mapping instructions to Claude, Gemini, OpenAI, or a local Ollama model.
-- **`memory.py`**: Auto-detects dependencies and structure to build `.leon-context.md`.
-- **`config.py`**: Loads central configurations from the environment.
+| File | Responsibility |
+|---|---|
+| `leon/config.py` | Loads env vars (single source of truth) |
+| `leon/api.py` | httpx client for nim-blog API endpoints |
+| `leon/llm.py` | LLMClient protocol + Gemini/Claude/OpenAI/Ollama impls |
+| `leon/memory.py` | `.leon-context.md` read/write/generate |
+| `leon/main.py` | All Typer commands |

@@ -1,4 +1,5 @@
 from __future__ import annotations
+import json
 import os
 import re
 import time
@@ -306,7 +307,6 @@ def _detect_framework() -> str:
     cwd = Path.cwd()
     if (cwd / "package.json").exists():
         try:
-            import json
             data = json.loads((cwd / "package.json").read_text())
             deps = {**data.get("dependencies", {}), **data.get("devDependencies", {})}
             if "next" in deps:
